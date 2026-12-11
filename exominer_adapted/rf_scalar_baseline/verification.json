@@ -1,0 +1,7 @@
+{
+  "saved_model_prediction_match": true,
+  "same_test_event_ids_labels_and_stars": true,
+  "fold_star_disjoint": true,
+  "forbidden_columns_excluded": true,
+  "new_dependencies_installed": false
+}

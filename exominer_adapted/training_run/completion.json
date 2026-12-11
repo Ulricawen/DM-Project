@@ -1,0 +1,6 @@
+{
+  "complete": true,
+  "saved_weights_reproduced_predictions": true,
+  "final_epochs": 56,
+  "test_used_for_training": false
+}

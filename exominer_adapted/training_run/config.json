@@ -1,0 +1,11 @@
+{
+  "seed": 42,
+  "max_epochs": 60,
+  "patience": 12,
+  "learning_rate": 6.73e-05,
+  "batch_size": 32,
+  "threshold": 0.5,
+  "source": "https://arxiv.org/html/2111.10009v2",
+  "claim": "ExoMiner Figure 9 adaptation; see README for differences",
+  "torch_version": "2.15.0+cpu"
+}

@@ -1,0 +1,58 @@
+{
+  "stellar": [
+    "koi_steff",
+    "koi_srad",
+    "koi_smass",
+    "koi_srho",
+    "koi_slogg",
+    "koi_smet"
+  ],
+  "dv": [
+    "tce_cap_stat",
+    "tce_hap_stat",
+    "log10_boot_fap",
+    "tce_rb_tcount0",
+    "tce_period",
+    "tce_prad"
+  ],
+  "centroid": [
+    "tce_fwm_stat",
+    "tce_dikco_msky",
+    "tce_dikco_msky_err",
+    "tce_dicco_msky",
+    "tce_dicco_msky_err"
+  ],
+  "secondary": [
+    "tce_albedo_stat",
+    "tce_ptemp_stat",
+    "tce_maxmes",
+    "wst_depth"
+  ],
+  "primary_depth": [
+    "tce_depth"
+  ],
+  "ordered_features": [
+    "koi_steff",
+    "koi_srad",
+    "koi_smass",
+    "koi_srho",
+    "koi_slogg",
+    "koi_smet",
+    "tce_cap_stat",
+    "tce_hap_stat",
+    "log10_boot_fap",
+    "tce_rb_tcount0",
+    "tce_period",
+    "tce_prad",
+    "tce_fwm_stat",
+    "tce_dikco_msky",
+    "tce_dikco_msky_err",
+    "tce_dicco_msky",
+    "tce_dicco_msky_err",
+    "tce_albedo_stat",
+    "tce_ptemp_stat",
+    "tce_maxmes",
+    "wst_depth",
+    "tce_depth"
+  ]
+}

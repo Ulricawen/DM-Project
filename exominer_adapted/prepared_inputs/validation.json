@@ -1,0 +1,9 @@
+{
+  "events": 512,
+  "stars": 390,
+  "finite_views": true,
+  "no_star_split_overlap": true,
+  "no_star_fold_overlap": true,
+  "source_sha256": "5c2c5cd8739bc6d5657907ae3447fc43a5f5cc2a938ea0c59bebc420f96ce05d",
+  "exact_original_exominer_inputs": false
+}

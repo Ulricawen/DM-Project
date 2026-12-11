@@ -1,0 +1,21 @@
+{
+  "model_claim": "ExoMiner-style input prototype, not exact ExoMiner",
+  "gap_days": 0.75,
+  "spline_knot_spacings_days": [
+    1.0,
+    2.0,
+    4.0,
+    8.0
+  ],
+  "global_bins": 301,
+  "local_bins": 31,
+  "local_span_durations": 5.0,
+  "bin_width_durations": 0.16,
+  "centroid_pixel_scale_arcsec": 3.98,
+  "centroid_method": "approximate pixel-plane transit-source displacement; no celestial WCS",
+  "empty_bin_policy": "interpolate within one event and save counts; never use another event",
+  "quality_policy": "sap_quality == 0",
+  "scalar_normalization": "not fitted here; fit each CV training fold only",
+  "minimum_local_coverage": 0.8,
+  "minimum_global_coverage": 0.8
+}

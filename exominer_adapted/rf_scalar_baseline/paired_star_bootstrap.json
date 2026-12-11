@@ -1,0 +1,10 @@
+{
+  "metric": "AP_exominer_minus_AP_RF",
+  "observed_difference": -0.00822384906905127,
+  "paired_star_bootstrap_95pct": [
+    -0.02056257043072821,
+    -0.0014587245803530848
+  ],
+  "resamples": 2000,
+  "scope": "fixed trained models and selected test cohort only; not full training variability"
+}
