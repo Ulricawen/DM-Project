@@ -1,0 +1,7 @@
+name,train_events,eval_events,train_stars,eval_stars
+fold_0,326,77,251,61
+fold_1,315,88,242,70
+fold_2,323,80,249,63
+fold_3,321,82,250,62
+fold_4,327,76,256,56
+final_train_test,403,109,312,78

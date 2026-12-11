@@ -1,0 +1,7 @@
+rule,test_planets_n,test_planets_flagged,test_planets_rate,fpkoi_tree_rejected_n,fpkoi_tree_rejected_flagged,fpkoi_tree_rejected_rate,fpkoi_tree_called_planet_n,fpkoi_tree_called_planet_flagged,fpkoi_tree_called_planet_rate,flagged_fpkoi,of_which_tree_already_rejected,of_which_tree_called_planet
+"Gaussian, any feature |z|>3",85,10,0.11764705882352941,57,37,0.6491228070175439,33,4,0.12121212121212122,41,37,4
+"Gaussian, depth |z|>3",85,2,0.023529411764705882,57,26,0.45614035087719296,33,1,0.030303030303030304,27,26,1
+"Distance, pi = 0.05",85,8,0.09411764705882353,57,26,0.45614035087719296,33,4,0.12121212121212122,30,26,4
+"LOF, above training 95%",85,4,0.047058823529411764,57,26,0.45614035087719296,33,2,0.06060606060606061,28,26,2
+k-means score or small cluster,85,8,0.09411764705882353,57,11,0.19298245614035087,33,2,0.06060606060606061,13,11,2
+DBSCAN neighborhood,85,5,0.058823529411764705,57,19,0.3333333333333333,33,0,0.0,19,19,0

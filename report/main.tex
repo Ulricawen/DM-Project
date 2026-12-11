@@ -1,0 +1,325 @@
+%% STAT 4073 Project 2 — ACM sigconf.
+%% Overleaf: pdfLaTeX. Upload this file + the figures/ folder.
+%% Numbers from course_redo/results/*.csv and rf_*.csv (seed 42).
+\documentclass[sigconf,nonacm]{acmart}
+\settopmatter{printacmref=false}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\setcopyright{none}
+
+\begin{document}
+
+\title{What One Quarter of Kepler Photometry Can and Cannot Veto: Decision Trees, Random Forests, Outlier Rules, and an ExoMiner Adaptation}
+
+\author{LIU Yifan}
+\affiliation{\institution{}\country{}}
+\email{u430026138@mail.bnbu.edu.cn}
+\author{PANG Yawen}
+\affiliation{\institution{}\country{}}
+\email{u430026164@mail.bnbu.edu.cn}
+\author{WEI Linxiao}
+\affiliation{\institution{}\country{}}
+\email{t330031282@mail.bnbu.edu.cn}
+\renewcommand{\shortauthors}{Liu, Pang, and Wei}
+
+\begin{abstract}
+A transit dip in a Kepler light curve is not yet a planet. On self-collected photometry (one observing quarter per star) with curated archive labels, we ask four questions: how far lecture classifiers---and a random forest as an ensemble check---separate confirmed planets from vetted false-positive KOIs; where the residual error sits; whether outlier rules catch the tree's mistakes or repeat its rejections; and whether an adapted ExoMiner network adds accuracy when shallow models see the same 22 catalogue diagnostics. A pruned decision tree reaches $0.679\pm0.051$ five-fold accuracy against a $51.3\%$ majority baseline; a random forest on the same protocol reaches $0.713\pm0.026$. Both reject deep eclipses better than planet-like impostors. Outlier rules re-identify false positives the tree already rejects and flag its 33 hard mistakes at about the planet rate. On a separate event cohort, a random forest on the 22 catalogue columns reaches $0.991$ test accuracy, a pruned tree $0.972$, and the network---which also sees folded curves---$0.899$, collapsing in two of five folds at a fixed threshold. Under these data conditions, accuracy is decided by catalogue-level diagnostics, not by architecture. We keep the two cohorts' numbers separate.
+\end{abstract}
+
+\keywords{exoplanet vetting, decision tree, random forest, naive Bayes, LOF, ExoMiner, error analysis}
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+The Kepler mission recorded light curves for more than 150{,}000 stars. Box-least-squares (BLS) finds periodic dips mechanically; the hard step is deciding whether a dip is a planet or an impostor---an eclipsing binary, a background blend, or a noise artifact. NASA formalized this as vetting and later automated it in stages~\cite{shallue2018,valizadegan2022}.
+
+The negative class matters. A vetted false-positive KOI already passed a shape-based search and was rejected by expert vetting; a random star never had a transit at all. We therefore use false positives as the main negative class and keep random stars only as a control.
+
+\textbf{Research questions.}
+\begin{itemize}[leftmargin=*]
+\item \textbf{RQ1.} With one quarter of photometry and no catalogue diagnostics, how much separation do a pruned decision tree and naive Bayes attain? We also report a random forest under the same protocol as an ensemble check (Sec.~\ref{sec:tree}--\ref{sec:rf}).
+\item \textbf{RQ2.} Where does the residual error sit? Does it concentrate on impostors whose evidence lies outside the light curve? (Sec.~\ref{sec:errors})
+\item \textbf{RQ3.} Do outlier rules flag the false positives the tree still calls planets, or re-identify ones it already rejects? (Sec.~\ref{sec:rules})
+\item \textbf{RQ4.} On the same events and folds, with shallow models seeing the same 22 catalogue diagnostics, does the adapted ExoMiner architecture add accuracy? (Sec.~\ref{sec:exominer})
+\end{itemize}
+RQ1--RQ3 use the light-curve feature table. RQ4 uses a different sample and different inputs; its numbers are never placed on RQ1's leaderboard. The decision tree remains the primary model for RQ2/RQ3 because those questions need readable rules and per-case error anatomy; the forest tests whether a stronger classical ensemble changes the attainable ceiling. False-positive flags describe errors after the fact and are never model inputs.
+
+\section{Related Work}
+\label{sec:related}
+Kov\'acs et al.~\cite{kovacs2002} introduced BLS, the periodogram behind our feature table. AstroNet~\cite{shallue2018} applied a two-view 1D-CNN to phase-folded Kepler curves; Ansdell et al.~\cite{ansdell2018} added domain-knowledge branches. ExoMiner~\cite{valizadegan2022} combines folded light-curve views with 22 observable diagnostics; its successor ExoMiner++ targets TESS~\cite{valizadegan2025}---we did not run it. LOF~\cite{breunig2000} scores local density deviation; we use it in novelty mode, fit on confirmed planets only.
+
+\section{Data and Protocol}
+\label{sec:data}
+Each row of \texttt{features\_v2.csv} is one star. The light curve is a Kepler PDCSAP series we collected from MAST, about one quarter long (median baseline 93.7 days in every class). Labels come from the NASA KOI cumulative table: 284 confirmed planets, 299 false-positive KOIs (main task, 583 stars), and 300 random stars with no KOI (control only). The two main classes are nearly balanced, so always predicting ``false positive'' scores $51.3\%$.
+
+Identifiers, false-positive flags, KOI count, raw cadence count, and baseline length are not attributes: the flags are assigned by the same vetting process that wrote the label.
+
+\textbf{Splits.} Stratified 70/30 holdout (seed 42): 408 train / 175 test. The tree drawing, confusion matrices, worked examples, and outlier rates use this split. Stratified five-fold CV over the 583 stars is the performance estimate. Imputation and the redundant-attribute drop are fit inside training folds only. The random forest uses the identical protocol and seed.
+
+\textbf{Metrics.} Positive class = planet. We report confusion matrices, per-class row accuracy, precision/recall/F, and five-fold mean$\pm$std. We quote CV accuracy as a model's performance.
+
+\section{Preprocessing and Features}
+\label{sec:preproc}
+\textbf{Missing values.} U/V shape is missing for 28 stars; median fill is fit on training rows only.
+
+\textbf{Redundant attributes.} Drop when Pearson $\geq0.90$ or Spearman $\geq0.98$, keeping the member with stronger label correlation. Four columns drop (log10 depth, raw SNR, BLS log-likelihood, RMS). Thirteen remain (Fig.~\ref{fig:corr},~\ref{fig:attr}): MAD, skewness, kurtosis, outlier fraction, period, duration, depth, log10 SNR, SDE, odd--even depth difference, secondary depth, U/V shape, transit count.
+
+\textbf{Normalization.} Trees and forests need none. Distance/LOF scale on training planets; k-means/DBSCAN scale on all training stars.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_corr.pdf}
+\caption{Training-side Pearson correlation of the 13 kept features.}
+\label{fig:corr}
+\end{figure}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_attr.pdf}
+\caption{Information-gain ranking by feature group. Depth ranks first under all three criteria.}
+\label{fig:attr}
+\end{figure}
+
+\section{Decision Tree (RQ1)}
+\label{sec:tree}
+\subsection{The first split}
+Information gain, gain ratio, and Gini decrease all put \textbf{depth} first; the best cut is 0.01886 ($\approx1.9\%$ dip). Training entropy is 0.9996 (199 planets, 209 false positives). The deep side (46 stars) is pure false positive; the shallow side stays mixed. The cut is physical: eclipsing binaries are simply deeper than planets.
+
+\subsection{Overfitting and pruning}
+An unlimited entropy tree grows 74 leaves (train 1.000, holdout 0.697). Cost-complexity pruning yields 8 leaves at depth 6 (Table~\ref{tab:prune}, Fig.~\ref{fig:overfit},~\ref{fig:tree}). Pruning both closes the train--test gap and raises the CV estimate; what it clearly buys is a readable tree.
+
+\begin{table}[t]
+\caption{Tree variants. The five-fold column is the performance estimate.}
+\label{tab:prune}
+\small
+\begin{tabular}{lccc}
+\toprule
+Tree & Train & Holdout & 5-fold \\
+\midrule
+Entropy, no limit & 1.000 & 0.697 & $0.652\pm0.041$ \\
+Entropy, min leaf 8 & 0.855 & 0.714 & $0.650\pm0.039$ \\
+Entropy, pruned & 0.765 & 0.731 & $0.679\pm0.051$ \\
+Gini, pruned & 0.743 & 0.731 & $0.676\pm0.045$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Answer to RQ1 (tree)}
+Holdout confusion (Fig.~\ref{fig:cm}): 71/14 on planets, 33/57 on false positives (row accuracies 83.5\% / 63.3\%; F\,0.751). CV accuracy is $0.679\pm0.051$; we quote 0.68, not the optimistic holdout 0.73. Against the 51.3\% baseline the gain is $\approx17$ points, uneven: deep eclipses are rejected; planet-like impostors are not. The readable tree asks depth, then transit count, then SDE and U/V shape.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_overfit.pdf}
+\caption{Train--holdout gap per tree variant.}
+\label{fig:overfit}
+\end{figure}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_tree.pdf}
+\caption{Pruned entropy tree (8 leaves). First split: depth; deep leaf is pure FP.}
+\label{fig:tree}
+\end{figure}
+\begin{figure*}[t]
+\includegraphics[width=0.98\textwidth]{figures/fig_cm.pdf}
+\caption{Held-out confusion matrices (175 stars); predicted = columns.}
+\label{fig:cm}
+\end{figure*}
+
+\section{Naive Bayes (RQ1)}
+\label{sec:nb}
+The independence assumption fails here: depth, log10 SNR, and SDE describe the same dip.
+
+\textbf{Gaussian NB.} Holdout 0.634; CV $0.635\pm0.038$. Recall 0.929 flatters---it predicts ``planet'' for 137 of 175 test stars and rejects only 32 of 90 false positives.
+
+\textbf{Binned NB (add-one).} Up to four quantile bins; holdout 0.703; CV $0.666\pm0.051$: ahead of Gaussian, a little behind the pruned tree.
+
+\textbf{Worked example.} KIC 9489524: posteriors 0.490 / 0.510---a coin flip that lands on the true planet label. Depth pulls toward false positive; SDE, log10 SNR, and transit count pull toward planet.
+
+\section{Random Forest (ensemble check)}
+\label{sec:rf}
+A single tree is required by the course sequence and by RQ2/RQ3. To test whether a stronger classical ensemble raises the ceiling on the same 13 features, we fit a random forest (300 trees, min leaf 2, $\sqrt{p}$ feature sampling, seed 42) under the identical holdout and five-fold protocol. Hyperparameters were fixed before looking at the test set. Two variants (balanced subsample; 500 trees / min leaf 1) give essentially the same CV accuracy, so we report the default.
+
+\begin{table}[t]
+\caption{Hard-task five-fold accuracy (planet vs false-positive KOI).}
+\label{tab:models}
+\small
+\begin{tabular}{lc}
+\toprule
+Model & 5-fold accuracy \\
+\midrule
+Majority & $0.513\pm0.003$ \\
+Gaussian NB & $0.635\pm0.038$ \\
+Binned NB & $0.666\pm0.051$ \\
+Pruned entropy tree & $0.679\pm0.051$ \\
+Random forest & $0.713\pm0.026$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_models.pdf}
+\caption{Five-fold accuracy on the hard task. Dashed line: majority baseline.}
+\label{fig:models}
+\end{figure}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_rf_imp.pdf}
+\caption{Random-forest impurity importance on the hard-task holdout.}
+\label{fig:rfimp}
+\end{figure}
+
+The forest reaches CV accuracy $0.713\pm0.026$ and holdout 0.777 (69/16 planets; 23/67 false positives; F\,0.780; AP\,0.851). Relative to the pruned tree it gains about three to four points and rejects more false positives (holdout FP-row 74.4\% vs 63.3\%), with a tighter fold spread (Fig.~\ref{fig:models}). Feature importance (Fig.~\ref{fig:rfimp}) concentrates on log10 SNR, depth, period, SDE, and transit count---the same detection quantities the tree put at the root.
+
+The gain does not remove hard negatives. On the holdout false positives still called planets, both models err unevenly by archive flag (Fig.~\ref{fig:rferrors}): stellar eclipses remain the easiest group; centroid-offset and not-transit-like cases remain harder. On the random-star control the forest reaches holdout 0.801 (planet row 77.9\%, random-star row 82.2\%), better than the pruned tree's 0.716, but still far from saturated. \textbf{Reading:} the ensemble helps, yet the light-curve table's ceiling stays in the low-to-mid 0.7s. That is why RQ2/RQ3 stay anchored to the tree, and why RQ4 changes the inputs rather than stacking more trees.
+
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_rf_errors.pdf}
+\caption{Holdout FP still called planets, by archive mechanism.}
+\label{fig:rferrors}
+\end{figure}
+
+\section{Outlier Analysis (RQ3)}
+\label{sec:outlier}
+Confirmed planets are the normal class. Gaussian, distance, and LOF fit on the 199 training planets; k-means and DBSCAN see the whole training set.
+
+\textbf{Gaussian 3$\sigma$.} Depth: $2.4\%$ of test planets vs $30\%$ of false positives. Any-feature: $11.8\%$ vs $45.6\%$.
+
+\textbf{Distance} ($\pi=0.05$, Manhattan, planet-only scaling): $9.4\%$ vs $33.3\%$.
+\textbf{LOF} ($k=20$, threshold = training-planet 95th percentile): $4.7\%$ vs $31.1\%$. Distance and LOF agree closely on flagged false positives (Jaccard 0.87).
+
+\textbf{k-means} ($k=2$) finds a near-pure FP cluster (52 FP / 3 planets, 13.5\% of training) that the 5\% small-cluster rule refuses to call an outlier.
+\textbf{DBSCAN}: $5.9\%$ / $21.1\%$. Fig.~\ref{fig:outlier} compares flag rates.
+
+\subsection{Do the rules catch the tree's mistakes?}
+\label{sec:rules}
+Of 90 test false positives, the pruned tree rejects 57 and calls 33 planets. Table~\ref{tab:rules} and Fig.~\ref{fig:rules} score every rule on planets, rejected FPs, and the 33 mistakes. On the 33, every rule flags at about the planet rate or below. Depth 3$\sigma$: 26 of 27 flagged FPs were already rejected by the tree's first split; it catches 1 of 33. DBSCAN catches 0 of 33. \textbf{Answer to RQ3:} outlier rules re-identify extreme dips; they do not recover lookalikes.
+
+\begin{table}[t]
+\caption{Outlier rules vs the tree's decisions (175 test stars).}
+\label{tab:rules}
+\small
+\begin{tabular}{lccc}
+\toprule
+Rule & Planets & Rejected FP & FP called planet \\
+\midrule
+Gaussian any & 10/85 & 37/57 & 4/33 \\
+Gaussian depth & 2/85 & 26/57 & 1/33 \\
+Distance & 8/85 & 26/57 & 4/33 \\
+LOF & 4/85 & 26/57 & 2/33 \\
+k-means & 8/85 & 11/57 & 2/33 \\
+DBSCAN & 5/85 & 19/57 & 0/33 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_outlier.pdf}
+\caption{Test flag rates with planets as the normal class.}
+\label{fig:outlier}
+\end{figure}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_rules.pdf}
+\caption{Flag rates on planets, tree-rejected FPs, and the tree's 33 mistakes.}
+\label{fig:rules}
+\end{figure}
+
+\section{The ExoMiner Adaptation (RQ4)}
+\label{sec:exominer}
+The model beyond the lectures is an adaptation of ExoMiner~\cite{valizadegan2022}: full-orbit and local flux, centroid views, odd--even difference, secondary eclipse, and 22 scalar diagnostics.
+
+\textbf{A different sample.} 512 events from 390 stars, split by star. Test: 109 events (77 planets, 32 FPs) from 78 stars; majority baseline $70.6\%$. The $0.68$/$0.71$ light-curve numbers are not comparable here.
+
+\textbf{Inputs.} The 22 scalars are full-mission stellar and data-validation statistics (ghost tests, bootstrap FAP, centroid offsets, secondary depth, transit depth). Disposition, flags, and autovetter scores are excluded. Tree, NB, and random forest see only those 22 columns on the same star-wise folds; the network also sees folded curves.
+
+\textbf{Result.} Table~\ref{tab:exo}, Fig.~\ref{fig:exo}: random forest reaches 0.991 test accuracy (AP 0.9997; one error in 109 events); pruned tree and Gaussian NB 0.972; ExoMiner adapted 0.899 (AP 0.991). The network's five-fold accuracy has std 0.35 because two folds collapse at threshold 0.5, while its fold AP stays high. Across folds, network AP $0.946\pm0.040$ vs tree $0.942\pm0.033$: ranking is similar, the fixed threshold is not. The tree's first split on these columns is \texttt{tce\_hap\_stat} (halo ghost)---a different question from the depth cut of Sec.~\ref{sec:tree}.
+
+\textbf{Boundaries.} One-quarter curves, plane-approximated centroid, catalogue period/epoch, one seed. Not ExoMiner++ on TESS and not a new planet. \textbf{Answer to RQ4:} architecture adds no accuracy; catalogue diagnostics carry it. The forest on scalars alone is the strongest same-input baseline.
+
+\begin{table}[t]
+\caption{Event-level vetting (test = 109 events). Network: curves + 22 scalars; others: 22 scalars only.}
+\label{tab:exo}
+\small
+\begin{tabular}{lcccc}
+\toprule
+Model & Test acc & Test F & Test AP & 5-fold acc \\
+\midrule
+Majority & 0.706 & 0.828 & 0.706 & $0.699\pm0.051$ \\
+ExoMiner adapted & 0.899 & 0.931 & 0.991 & $0.672\pm0.349$ \\
+Binned NB & 0.963 & 0.974 & 0.995 & $0.924\pm0.041$ \\
+Pruned tree & 0.972 & 0.981 & 0.998 & $0.912\pm0.036$ \\
+Gaussian NB & 0.972 & 0.980 & 0.986 & $0.907\pm0.025$ \\
+Random forest & 0.991 & 0.994 & 1.000 & $0.964\pm0.046$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\includegraphics[width=\columnwidth]{figures/fig_exo.pdf}
+\caption{Same 109 events, 22 catalogue columns. Bars: accuracy; diamonds: AP.}
+\label{fig:exo}
+\end{figure}
+
+\section{Residual Error and Control (RQ2)}
+\label{sec:errors}
+Of the 90 test false positives the tree calls 33 planets. By archive primary flag: stellar eclipses 12/44 (27\%), centroid offsets 10/24 (42\%), not-transit-shaped 9/19 (47\%), ephemeris match 2/3.
+
+\textbf{Answer to RQ2: only partly yes.} Stellar eclipses are rejected most often---consistent with the deep-dip leaf. Centroid offsets (pixel shift never measured here) are called planets more often. Not-transit-shaped errors are also common, so residual error is not a single ``outside the light curve'' scale. Counts support unevenness, not a general ranking of the four causes.
+
+\textbf{Random-star control.} Pruned tree: 81/86 planets, but 45/90 random stars still called planets (row 50.0\%); control accuracy 0.716. BLS force-fits a period on noise, so random stars are not empty rows. The forest improves the control (Sec.~\ref{sec:rf}) without making it trivial. The control does not inflate the main result.
+
+\section{Limitations and Improvements}
+\label{sec:limits}
+\textbf{Detectability.} One quarter; period search near 40 days. Claims are bounded to short-period signals. Improvement: stitch multiple quarters and audit period recovery.
+
+\textbf{Inputs.} Thirteen light-curve measurements cannot see centroid motion. Improvement: add centroid and secondary measurements to the table.
+
+\textbf{Uncertainty.} Five folds leave several points of uncertainty; holdout is one draw, which is why we quote CV.
+
+\textbf{ExoMiner / forest comparison.} 109 test events, correlated within star, one network seed; the 22 columns carry full-mission information. A win for the forest over the network does not measure what 94-day curves alone can do.
+
+\section{Conclusion}
+\label{sec:conclusion}
+Table~\ref{tab:answers} collects the answers. Under these data conditions, accuracy is decided by whether the inputs contain catalogue-level diagnostics, not by how deep the network is. A readable tree and a random forest both exhaust what one quarter of photometry offers (low-to-mid 0.7s); outlier rules confirm rather than extend the tree; on full-mission diagnostics the forest reaches 0.991 and the adapted network 0.899.
+
+\begin{table}[t]
+\caption{The four questions and their answers.}
+\label{tab:answers}
+\small
+\begin{tabular}{p{0.9cm}p{6.6cm}}
+\toprule
+RQ & Answer \\
+\midrule
+1 & Pruned tree $0.679\pm0.051$; random forest $0.713\pm0.026$ (majority 0.513). Deep eclipses rejected; lookalikes are not. \\
+2 & The tree's 33 mistakes are uneven (ss 12/44, co 10/24, nt 9/19) and only partly outside the light curve. \\
+3 & Outlier rules repeat the tree's rejections (depth 26/27 already rejected; DBSCAN 0/33) and add nothing on the mistakes. \\
+4 & Same events, same 22 columns: RF 0.991, tree 0.972, ExoMiner 0.899. Architecture adds no accuracy. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\bibliographystyle{ACM-Reference-Format}
+\begin{thebibliography}{9}
+\bibitem{kovacs2002} Kov\'acs, Bakos, Noyes. 2002. A box-fitting algorithm in the search for periodic transits. \textit{A\&A} 391, 369--377.
+\bibitem{shallue2018} Shallue, Vanderburg. 2018. Identifying exoplanets with deep learning. \textit{AJ} 155, 94.
+\bibitem{ansdell2018} Ansdell et al. 2018. Scientific domain knowledge improves exoplanet transit classification with deep learning. \textit{ApJL} 869, L7.
+\bibitem{valizadegan2022} Valizadegan et al. 2022. ExoMiner: A highly accurate and explainable deep learning classifier. \textit{ApJ} 926, 120.
+\bibitem{valizadegan2025} Valizadegan et al. 2025. ExoMiner++: Enhanced transit classification for 2-minute TESS data. \textit{arXiv:2502.09790}.
+\bibitem{breunig2000} Breunig, Kriegel, Ng, Sander. 2000. LOF: Identifying density-based local outliers. \textit{SIGMOD}, 93--104.
+\end{thebibliography}
+
+\appendix
+\section{Author Contributions}
+All three authors participated in every stage with equal contribution (33.33\% each). Table~\ref{tab:contrib} lists each member's primary focus.
+
+\begin{table}[h]
+\caption{Contribution split.}
+\label{tab:contrib}
+\small
+\begin{tabular}{p{1.5cm}p{6.3cm}}
+\toprule
+Member & Primary focus \\
+\midrule
+LIU Yifan & Data pipeline and advanced model: MAST collection, feature/leakage audit, ExoMiner adaptation and same-input attribution (RQ4), random-forest baselines, reproducibility package. \\
+PANG Yawen & Problem framing and protocol: RQs, negative-class design, preprocessing, holdout/CV policy, random-star control, report coordination. \\
+WEI Linxiao & Modelling and error analysis: decision tree and naive Bayes (RQ1), outlier rules vs tree (RQ3), per-mechanism error anatomy (RQ2). \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproduction}
+\texttt{python course\_redo/run\_course\_analysis.py}; \texttt{python course\_redo/run\_random\_forest.py}; \texttt{python course\_redo/run\_exominer\_baseline.py}. Packages: pandas 2.3.3, NumPy 2.3.5, scikit-learn 1.8.0, Matplotlib 3.10.8. Seed 42.
+
+\end{document}

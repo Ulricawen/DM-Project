@@ -1,0 +1,14 @@
+复现：解压到F盘，使用已有Python及numpy/pandas/scipy/scikit-learn/matplotlib/PyTorch。不自动安装依赖。训练直接读取本目录prepared_inputs/folds，不需要原始光变ZIP。
+
+普通PowerShell运行：
+& 'D:\Programs\Python314\python.exe' -B 'F:\Kepler_Project\DM_Project_fixed_2026-11-24\exominer_adapted\run_exominer_adapted.py' --smoke-test
+& 'D:\Programs\Python314\python.exe' -B 'F:\Kepler_Project\DM_Project_fixed_2026-11-24\exominer_adapted\run_exominer_adapted.py'
+
+脚本从自身所在目录读取数据。移动后只需改命令中的脚本路径。依赖默认F:/Kepler_Project/deps，或设置KEPLER_DEPS指向已有依赖。临时文件和缓存使用F盘。
+重新运行会覆盖training_run同名文件，先备份结果目录。
+
+从原始光变重建输入：all_light_curves.zip因体积大不在本包中。设置KEPLER_LIGHT_CURVES_ZIP为该ZIP的绝对路径，依次运行build_multibranch_inputs.py、prepare_fold_arrays.py、verify_and_plot_inputs.py。目录查询结果与前序代码也已保留。复现本次优先用包内目录缓存，重新联网查询可能因公开目录更新而不同。
+
+重跑同子集随机森林对照：
+python -B exominer_adapted/run_rf_scalar_baseline.py
+从项目根目录执行；输出写入exominer_adapted/rf_scalar_baseline，覆盖同名结果前请备份。

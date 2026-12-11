@@ -1,0 +1,8 @@
+{
+  "test_metrics_recalculated": true,
+  "test_ids_and_labels_match": true,
+  "no_star_split_or_fold_overlap": true,
+  "weights_independently_loaded_during_packaging": false,
+  "training_script_reports_weights_reload_match": true,
+  "packaged_scripts_syntax_checked": true
+}

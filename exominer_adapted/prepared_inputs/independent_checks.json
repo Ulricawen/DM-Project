@@ -1,0 +1,41 @@
+{
+  "synthetic_primary_depth": 0.009998096344337848,
+  "synthetic_expected_depth": 0.01,
+  "held_out_perturbation_does_not_change_preprocessor": true,
+  "all_fold_arrays_finite": true,
+  "star_level_disjoint": true,
+  "array_shapes": {
+    "flux_global": [
+      512,
+      301
+    ],
+    "flux_local": [
+      512,
+      31
+    ],
+    "centroid_global": [
+      512,
+      301
+    ],
+    "centroid_local": [
+      512,
+      31
+    ],
+    "odd_local": [
+      512,
+      31
+    ],
+    "even_local": [
+      512,
+      31
+    ],
+    "secondary_local": [
+      512,
+      31
+    ],
+    "scalars": [
+      512,
+      22
+    ]
+  }
+}
