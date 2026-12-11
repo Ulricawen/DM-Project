@@ -2,7 +2,25 @@
 from pathlib import Path
 import os,sys,json,hashlib
 sys.dont_write_bytecode=True
-os.environ['TEMP']='F:/Kepler_Project/temp';os.environ['TMP']=os.environ['TEMP'];os.environ['MPLCONFIGDIR']='F:/Kepler_Project/cache/matplotlib'
+# Keep temporary files and plotting caches beside this script by default.
+# Set KEPLER_RUNTIME_DIR to an absolute path to use another runtime directory.
+# A relative override is resolved against the script directory, not the shell cwd.
+SCRIPT_DIR = Path(__file__).resolve().parent
+runtime_setting = Path(os.environ.get('KEPLER_RUNTIME_DIR', '.runtime')).expanduser()
+RUNTIME_DIR = (runtime_setting if runtime_setting.is_absolute()
+               else SCRIPT_DIR / runtime_setting).resolve()
+for variable, subdirectory in (
+    ('TEMP', 'temp'),
+    ('TMP', 'temp'),
+    ('JOBLIB_TEMP_FOLDER', 'joblib'),
+    ('MPLCONFIGDIR', 'matplotlib'),
+):
+    runtime_path = RUNTIME_DIR / subdirectory
+    runtime_path.mkdir(parents=True, exist_ok=True)
+    os.environ[variable] = str(runtime_path)
+# Refresh tempfile if another module imported it before this script.
+import tempfile
+tempfile.tempdir = os.environ['TEMP']
 import numpy as np,pandas as pd,joblib
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import average_precision_score,roc_auc_score,accuracy_score,precision_score,recall_score,f1_score,confusion_matrix,roc_curve,precision_recall_curve
